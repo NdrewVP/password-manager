@@ -32,8 +32,13 @@ class AuthWindow(ctk.CTk):
         key = login(pw)
         
         if key:
-            messagebox.showinfo("Berhasil", "Login Sukses! (Halaman Brankas Utama akan dibuat di tahap selanjutnya)")
-            self.destroy() # Menutup jendela login jika sukses
+            # Tutup jendela login
+            self.destroy() 
+            
+            # Buka Dashboard Utama dengan membawa Kunci Enkripsi
+            from app.views.vault_view import VaultDashboard
+            dashboard = VaultDashboard(key)
+            dashboard.mainloop()
         else:
             messagebox.showerror("Akses Ditolak", "Master Password salah atau belum terdaftar.")
 
