@@ -1,0 +1,11 @@
+# Mengabaikan environment Python
+venv/
+__pycache__/
+
+# Mengabaikan file database lokal
+data/*.sqlite
+data/*.db
+
+# Mengabaikan file sistem operasi
+.DS_Store
+Thumbs.db
