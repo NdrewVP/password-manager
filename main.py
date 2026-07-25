@@ -1,7 +1,11 @@
 import customtkinter as ctk
+from tkinter import messagebox
 from app.models.db_manager import setup_database
 from app.views.auth_view import AuthView
 from app.views.vault_view import VaultView
+
+# 10 minutes in milliseconds (10 * 60 * 1000)
+INACTIVITY_TIMEOUT_MS = 600000 
 
 class MainWindow(ctk.CTk):
     def __init__(self):
@@ -16,10 +20,43 @@ class MainWindow(ctk.CTk):
         self.container.pack(fill="both", expand=True)
 
         self.current_view = None
+        self.is_authenticated = False
+        self._inactivity_job = None
+
+        # Bind event listener to detect all user activity in the window
+        self.bind_all("<Key>", self._reset_inactivity_timer)
+        self.bind_all("<Button>", self._reset_inactivity_timer)
+        self.bind_all("<Motion>", self._reset_inactivity_timer)
+
         self.show_auth_view()
+
+    def _reset_inactivity_timer(self, event=None):
+        """Resets inactivity timer whenever user activity occurs."""
+        if self._inactivity_job:
+            self.after_cancel(self._inactivity_job)
+            self._inactivity_job = None
+
+        # Timer only runs if user is currently authenticated
+        if self.is_authenticated:
+            self._inactivity_job = self.after(INACTIVITY_TIMEOUT_MS, self._trigger_auto_logout)
+
+    def _trigger_auto_logout(self):
+        """Executes auto-logout due to 10 minutes of inactivity."""
+        if self.is_authenticated:
+            self.is_authenticated = False
+            self.show_auth_view()
+            messagebox.showwarning(
+                "Session Expired", 
+                "You have been automatically logged out due to 10 minutes of inactivity."
+            )
 
     def show_auth_view(self):
         """Display Auth View inside the Main Window."""
+        self.is_authenticated = False
+        if self._inactivity_job:
+            self.after_cancel(self._inactivity_job)
+            self._inactivity_job = None
+
         if self.current_view:
             self.current_view.destroy()
 
@@ -30,6 +67,9 @@ class MainWindow(ctk.CTk):
         """Display Vault View inside the Main Window."""
         if self.current_view:
             self.current_view.destroy()
+
+        self.is_authenticated = True
+        self._reset_inactivity_timer() # Start inactivity timer upon successful login
 
         self.current_view = VaultView(
             self.container, 
