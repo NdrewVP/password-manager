@@ -1,14 +1,14 @@
 # Secure Local Password Manager
 
-Aplikasi desktop pengelola kata sandi lokal dengan enkripsi AES-256. Dibangun dengan pendekatan arsitektur MVC.
+A local password manager desktop application with AES-256 encryption built with the MVC architecture pattern.
 
-## Fitur Utama
+## Key Features
 - Master Password Hashing (PBKDF2)
-- Enkripsi Data Simetris (AES)
-- Penyimpanan lokal via SQLite
+- Symmetric Data Encryption (AES)
+- Local storage via SQLite
 
-## Cara Instalasi
-1. Clone repository ini.
-2. Buat dan aktifkan virtual environment.
-3. Jalankan `pip install -r requirements.txt`.
-4. Jalankan `python main.py`.
+## Installation
+1. Clone this repository.
+2. Create and activate a virtual environment.
+3. Run `pip install -r requirements.txt`.
+4. Run `python main.py`.

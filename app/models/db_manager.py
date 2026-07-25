@@ -14,7 +14,7 @@ def setup_database():
     conn = get_connection()
     cursor = conn.cursor()
     
-    # 1. Tabel Master Auth
+    # 1. Master Auth Table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS master_auth (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -24,7 +24,7 @@ def setup_database():
         )
     ''')
     
-    # 2. Tabel Vault
+    # 2. Vault Table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS vault (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
