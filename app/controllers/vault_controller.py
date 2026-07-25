@@ -46,3 +46,36 @@ def get_credentials(user_id: int, key: bytes) -> list:
             print(f"Gagal mendekripsi password untuk {app_name}: {e}")
             
     return decrypted_vault
+
+def delete_credential(entry_id: int, user_id: int) -> bool:
+    """Menghapus data kredensial berdasarkan ID unik dan user_id pemilik."""
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM vault WHERE id = ? AND user_id = ?", (entry_id, user_id))
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"Error saat menghapus kredensial: {e}")
+        return False
+
+def update_credential(entry_id: int, user_id: int, app_name: str, username: str, password: str, key: bytes) -> bool:
+    """Memperbarui data kredensial (termasuk mengenkripsi ulang password baru)."""
+    try:
+        encrypted_password = encrypt_data(password, key)
+        
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """UPDATE vault 
+               SET app_name = ?, username = ?, encrypted_password = ? 
+               WHERE id = ? AND user_id = ?""",
+            (app_name, username, encrypted_password, entry_id, user_id)
+        )
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"Error saat memperbarui kredensial: {e}")
+        return False
