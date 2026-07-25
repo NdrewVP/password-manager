@@ -4,18 +4,18 @@ from app.utils.crypto_utils import generate_key
 from app.models.db_manager import get_connection
 
 def register_master_password(username: str, master_password: str) -> bool:
-    """Mendaftarkan akun Master Password baru."""
+    """Register a new Master Password account."""
     if not username.strip() or not master_password.strip():
         return False
 
     conn = get_connection()
     cursor = conn.cursor()
     
-    # Cek apakah username sudah dipakai
+    # Check if username is already taken
     cursor.execute("SELECT id FROM master_auth WHERE username = ?", (username,))
     if cursor.fetchone():
         conn.close()
-        return False # Username sudah ada
+        return False # Username already exists
         
     salt = os.urandom(16)
     key = generate_key(master_password, salt)
@@ -31,9 +31,9 @@ def register_master_password(username: str, master_password: str) -> bool:
 
 def login(username: str, master_password: str):
     """
-    Memverifikasi login berdasarkan username.
-    Jika sukses, mengembalikan tuple (kunci_enkripsi, user_id).
-    Jika gagal, mengembalikan (None, None).
+    Verify login credentials based on username.
+    Returns (encryption_key, user_id) tuple if successful.
+    Returns (None, None) if verification fails.
     """
     conn = get_connection()
     cursor = conn.cursor()
@@ -43,7 +43,7 @@ def login(username: str, master_password: str):
     conn.close()
     
     if not record:
-        return None, None # Username tidak ditemukan
+        return None, None # Username not found
         
     user_id = record[0]
     saved_salt = record[1]

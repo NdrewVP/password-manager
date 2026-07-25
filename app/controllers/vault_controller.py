@@ -2,7 +2,7 @@ from app.models.db_manager import get_connection
 from app.utils.crypto_utils import encrypt_data, decrypt_data
 
 def add_credential(user_id: int, app_name: str, username: str, password: str, key: bytes) -> bool:
-    """Menyimpan kredensial baru khusus untuk user_id tertentu."""
+    """Save new credentials specific to a user_id."""
     try:
         encrypted_password = encrypt_data(password, key)
         
@@ -16,11 +16,11 @@ def add_credential(user_id: int, app_name: str, username: str, password: str, ke
         conn.close()
         return True
     except Exception as e:
-        print(f"Error saat menyimpan kredensial: {e}")
+        print(f"Error saving credentials: {e}")
         return False
 
 def get_credentials(user_id: int, key: bytes) -> list:
-    """Mengambil hanya kredensial milik user_id tertentu dan mendekripsinya."""
+    """Retrieve and decrypt credentials belonging to a specific user_id."""
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT id, app_name, username, encrypted_password FROM vault WHERE user_id = ?", (user_id,))
@@ -37,18 +37,18 @@ def get_credentials(user_id: int, key: bytes) -> list:
         try:
             decrypted_pw = decrypt_data(encrypted_pw, key)
             decrypted_vault.append({
-                "id": entry_id, # Disimpan untuk kebutuhan Edit/Delete nanti
+                "id": entry_id, # Saved for Edit/Delete actions
                 "app": app_name,
                 "username": username,
                 "password": decrypted_pw
             })
         except Exception as e:
-            print(f"Gagal mendekripsi password untuk {app_name}: {e}")
+            print(f"Failed to decrypt password for {app_name}: {e}")
             
     return decrypted_vault
 
 def delete_credential(entry_id: int, user_id: int) -> bool:
-    """Menghapus data kredensial berdasarkan ID unik dan user_id pemilik."""
+    """Delete credential entry by unique ID and owner user_id."""
     try:
         conn = get_connection()
         cursor = conn.cursor()
@@ -57,11 +57,11 @@ def delete_credential(entry_id: int, user_id: int) -> bool:
         conn.close()
         return True
     except Exception as e:
-        print(f"Error saat menghapus kredensial: {e}")
+        print(f"Error deleting credential: {e}")
         return False
 
 def update_credential(entry_id: int, user_id: int, app_name: str, username: str, password: str, key: bytes) -> bool:
-    """Memperbarui data kredensial (termasuk mengenkripsi ulang password baru)."""
+    """Update credential entry (including re-encrypting the new password)."""
     try:
         encrypted_password = encrypt_data(password, key)
         
@@ -77,5 +77,5 @@ def update_credential(entry_id: int, user_id: int, app_name: str, username: str,
         conn.close()
         return True
     except Exception as e:
-        print(f"Error saat memperbarui kredensial: {e}")
+        print(f"Error updating credential: {e}")
         return False
