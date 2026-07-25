@@ -7,12 +7,10 @@ class AuthView(ctk.CTkFrame):
         super().__init__(parent, fg_color="transparent")
         self.on_login_success = on_login_success
 
-        # Center Card Container
         self.card = ctk.CTkFrame(self, width=380, height=440, corner_radius=16)
         self.card.place(relx=0.5, rely=0.5, anchor="center")
         self.card.pack_propagate(False)
 
-        # Header Title
         self.lbl_title = ctk.CTkLabel(
             self.card, 
             text="Vault Authentication", 
@@ -28,7 +26,6 @@ class AuthView(ctk.CTkFrame):
         )
         self.lbl_subtitle.pack(pady=(0, 25))
 
-        # Input Fields
         self.user_entry = ctk.CTkEntry(
             self.card, 
             placeholder_text="Master Username", 
@@ -48,7 +45,6 @@ class AuthView(ctk.CTkFrame):
         )
         self.pw_entry.pack(pady=8)
 
-        # Action Buttons
         self.login_btn = ctk.CTkButton(
             self.card, 
             text="Unlock Vault", 
@@ -83,11 +79,28 @@ class AuthView(ctk.CTkFrame):
             messagebox.showwarning("Warning", "Username and Master Password are required!")
             return
 
-        key, user_id = login(username, pw)
-        if key and user_id:
+        key, user_id, status = login(username, pw)
+
+        if status == "SUCCESS":
             self.on_login_success(username, user_id, key)
+        elif status.startswith("LOCKED"):
+            seconds = int(status.split(":")[1])
+            minutes = max(1, seconds // 60)
+            messagebox.showerror(
+                "Access Locked", 
+                f"Too many failed attempts!\nAccount is locked for {minutes} minute(s) ({seconds} seconds)."
+            )
+        elif status.startswith("FAILED"):
+            tries_left = status.split(":")[1]
+            messagebox.showerror(
+                "Access Denied", 
+                f"Invalid Username or Master Password!\nRemaining attempts before lockout: {tries_left} time(s)."
+            )
         else:
-            messagebox.showerror("Access Denied", "Incorrect Username or Master Password.")
+            messagebox.showerror(
+                "Access Denied", 
+                "Invalid Username or Master Password!"
+            )
 
     def process_register(self):
         username = self.user_entry.get().strip()
