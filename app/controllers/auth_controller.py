@@ -3,65 +3,56 @@ import hashlib
 from app.utils.crypto_utils import generate_key
 from app.models.db_manager import get_connection
 
-def register_master_password(master_password: str) -> bool:
-    """
-    Mendaftarkan Master Password saat aplikasi pertama kali dijalankan.
-    """
+def register_master_password(username: str, master_password: str) -> bool:
+    """Mendaftarkan akun Master Password baru."""
+    if not username.strip() or not master_password.strip():
+        return False
+
     conn = get_connection()
     cursor = conn.cursor()
     
-    # Cek apakah master password sudah pernah didaftarkan
-    cursor.execute("SELECT id FROM master_auth LIMIT 1")
+    # Cek apakah username sudah dipakai
+    cursor.execute("SELECT id FROM master_auth WHERE username = ?", (username,))
     if cursor.fetchone():
         conn.close()
-        return False # Sudah terdaftar
+        return False # Username sudah ada
         
-    # 1. Buat salt acak
     salt = os.urandom(16)
-    
-    # 2. Buat Kunci Enkripsi menggunakan crypto_utils
     key = generate_key(master_password, salt)
-    
-    # 3. Buat Hash Validasi (Hash dari kunci agar kita bisa memverifikasi 
-    # tanpa menyimpan kunci aslinya)
     validation_hash = hashlib.sha256(key).digest()
     
-    # 4. Simpan salt dan validation_hash ke database
     cursor.execute(
-        "INSERT INTO master_auth (salt, validation_hash) VALUES (?, ?)", 
-        (salt, validation_hash)
+        "INSERT INTO master_auth (username, salt, validation_hash) VALUES (?, ?, ?)", 
+        (username, salt, validation_hash)
     )
     conn.commit()
     conn.close()
-    
     return True
 
-def login(master_password: str) -> bytes:
+def login(username: str, master_password: str):
     """
-    Memverifikasi login. Jika benar, akan mengembalikan Kunci Enkripsi.
-    Jika salah, mengembalikan None.
+    Memverifikasi login berdasarkan username.
+    Jika sukses, mengembalikan tuple (kunci_enkripsi, user_id).
+    Jika gagal, mengembalikan (None, None).
     """
     conn = get_connection()
     cursor = conn.cursor()
     
-    cursor.execute("SELECT salt, validation_hash FROM master_auth LIMIT 1")
+    cursor.execute("SELECT id, salt, validation_hash FROM master_auth WHERE username = ?", (username,))
     record = cursor.fetchone()
     conn.close()
     
     if not record:
-        return None # Belum ada akun terdaftar
+        return None, None # Username tidak ditemukan
         
-    saved_salt = record[0]
-    saved_validation_hash = record[1]
+    user_id = record[0]
+    saved_salt = record[1]
+    saved_validation_hash = record[2]
     
-    # 1. Coba generate kunci dengan input password dan salt dari database
     attempted_key = generate_key(master_password, saved_salt)
-    
-    # 2. Buat hash dari kunci percobaan tersebut
     attempted_validation_hash = hashlib.sha256(attempted_key).digest()
     
-    # 3. Bandingkan! Jika cocok, password benar.
     if attempted_validation_hash == saved_validation_hash:
-        return attempted_key # Kunci ini akan dipakai untuk enkripsi/dekripsi brankas
+        return attempted_key, user_id
     else:
-        return None
+        return None, None
