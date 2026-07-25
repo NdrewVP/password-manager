@@ -6,49 +6,60 @@ class AuthWindow(ctk.CTk):
     def __init__(self):
         super().__init__()
         
-        # Konfigurasi Jendela Utama
         self.title("Secure Password Manager")
-        self.geometry("400x350")
+        self.geometry("400x420")
         self.resizable(False, False)
         
-        # Teks Judul
         self.label = ctk.CTkLabel(self, text="Vault Authentication", font=ctk.CTkFont(size=22, weight="bold"))
-        self.label.pack(pady=(40, 20))
+        self.label.pack(pady=(30, 20))
+        
+        # Input Username Master
+        self.user_entry = ctk.CTkEntry(self, placeholder_text="Username Master", width=250, height=40)
+        self.user_entry.pack(pady=8)
         
         # Input Master Password
         self.pw_entry = ctk.CTkEntry(self, placeholder_text="Master Password", show="*", width=250, height=40)
-        self.pw_entry.pack(pady=10)
+        self.pw_entry.pack(pady=8)
         
         # Tombol Login
         self.login_btn = ctk.CTkButton(self, text="Buka Brankas (Login)", width=250, height=40, command=self.process_login)
-        self.login_btn.pack(pady=10)
+        self.login_btn.pack(pady=12)
         
-        # Tombol Registrasi (Garis luar saja / Outline)
-        self.reg_btn = ctk.CTkButton(self, text="Daftar Baru", width=250, height=40, fg_color="transparent", border_width=2, text_color=("gray10", "#DCE4EE"), command=self.process_register)
-        self.reg_btn.pack(pady=10)
+        # Tombol Registrasi
+        self.reg_btn = ctk.CTkButton(self, text="Daftar Akun Baru", width=250, height=40, fg_color="transparent", border_width=2, text_color=("gray10", "#DCE4EE"), command=self.process_register)
+        self.reg_btn.pack(pady=5)
 
     def process_login(self):
+        username = self.user_entry.get().strip()
         pw = self.pw_entry.get()
-        key = login(pw)
         
-        if key:
-            # Tutup jendela login
+        if not username or not pw:
+            messagebox.showwarning("Peringatan", "Username dan Master Password wajib diisi!")
+            return
+
+        key, user_id = login(username, pw)
+        
+        if key and user_id:
             self.destroy() 
-            
-            # Buka Dashboard Utama dengan membawa Kunci Enkripsi
             from app.views.vault_view import VaultDashboard
-            dashboard = VaultDashboard(key)
+            dashboard = VaultDashboard(username=username, user_id=user_id, encryption_key=key)
             dashboard.mainloop()
         else:
-            messagebox.showerror("Akses Ditolak", "Master Password salah atau belum terdaftar.")
+            messagebox.showerror("Akses Ditolak", "Username atau Master Password salah / belum terdaftar.")
 
     def process_register(self):
+        username = self.user_entry.get().strip()
         pw = self.pw_entry.get()
-        if len(pw) < 6:
-            messagebox.showwarning("Peringatan", "Keamanan lemah! Password minimal 6 karakter.")
+        
+        if not username or not pw:
+            messagebox.showwarning("Peringatan", "Username dan Master Password wajib diisi!")
             return
             
-        if register_master_password(pw):
-            messagebox.showinfo("Berhasil", "Master Password berhasil didaftarkan! Silakan klik Buka Brankas.")
+        if len(pw) < 6:
+            messagebox.showwarning("Peringatan", "Password minimal 6 karakter!")
+            return
+            
+        if register_master_password(username, pw):
+            messagebox.showinfo("Berhasil", f"Akun '{username}' berhasil didaftarkan! Silakan klik Buka Brankas.")
         else:
-            messagebox.showwarning("Gagal", "Master password sudah pernah didaftarkan sebelumnya.")
+            messagebox.showwarning("Gagal", "Username sudah digunakan. Gunakan username lain.")
